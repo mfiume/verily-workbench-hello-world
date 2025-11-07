@@ -24,6 +24,7 @@ verily-workbench-hello-world/
 │   ├── server.js               # Express server
 │   └── public/
 │       └── index.html          # Frontend HTML
+├── docker-compose.yaml         # Docker Compose configuration (REQUIRED)
 └── README.md
 ```
 
@@ -52,28 +53,65 @@ The main configuration file for the custom app:
 ```json
 {
   "name": "Hello World App for Verily Workbench",
-  "image": "node:20-bullseye",
-  "runArgs": [
-    "--network=app-network",
-    "--name=application-server"
-  ],
+  "dockerComposeFile": "../docker-compose.yaml",
+  "service": "app",
+  "workspaceFolder": "/workspace",
+  "shutdownAction": "none",
+  "remoteUser": "node",
   "forwardPorts": [3000],
-  "postCreateCommand": "cd /workspace/app && npm install",
-  "postStartCommand": "/bin/bash /workspace/.devcontainer/post-startup.sh"
+  "postCreateCommand": "cd /workspace/app && npm install"
 }
 ```
 
 **Key settings:**
-- `runArgs`: Ensures container runs on `app-network` with name `application-server`
+- `dockerComposeFile`: References the docker-compose configuration
+- `service`: Specifies which service to use from docker-compose
+- `workspaceFolder`: Sets the working directory to `/workspace`
+- `shutdownAction`: Set to "none" for Workbench compatibility
 - `forwardPorts`: Exposes port 3000 for the web app
 - `postCreateCommand`: Installs dependencies when container is created
-- `postStartCommand`: Runs startup script to launch the app
+
+### `docker-compose.yaml`
+
+Docker Compose configuration that defines the container setup:
+
+```yaml
+version: "2.4"
+services:
+  app:
+    container_name: "application-server"
+    image: "node:20-bullseye"
+    restart: always
+    volumes:
+      - .:/workspace:cached
+    ports:
+      - "3000:3000"
+    command: "/bin/bash /workspace/.devcontainer/post-startup.sh"
+    networks:
+      - app-network
+    cap_add:
+      - SYS_ADMIN
+    devices:
+      - /dev/fuse
+    security_opt:
+      - apparmor:unconfined
+networks:
+  app-network:
+    external: true
+```
+
+**Key settings:**
+- `container_name`: Must be `application-server` for Workbench
+- `networks`: Connects to external `app-network`
+- `cap_add`, `devices`, `security_opt`: Required for GCS FUSE filesystem access
+- `command`: Runs the post-startup script to launch the app
 
 ### `.devcontainer/post-startup.sh`
 
 Workbench-specific startup script that:
 - Navigates to the app directory
-- Starts the Node.js application in the background
+- Starts the Node.js application in the foreground (using `exec npm start`)
+- Keeps the container running
 - Logs startup information
 
 ## Application Features

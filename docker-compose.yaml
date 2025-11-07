@@ -1,0 +1,24 @@
+version: "2.4"
+services:
+  app:
+    container_name: "application-server"
+    image: "node:20-bullseye"
+    restart: always
+    volumes:
+      - .:/workspace:cached
+    ports:
+      - "3000:3000"
+    command: "/bin/bash /workspace/.devcontainer/post-startup.sh"
+    environment:
+      SHELL: "/bin/bash"
+    networks:
+      - app-network
+    cap_add:
+      - SYS_ADMIN
+    devices:
+      - /dev/fuse
+    security_opt:
+      - apparmor:unconfined
+networks:
+  app-network:
+    external: true

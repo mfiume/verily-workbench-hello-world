@@ -1,11 +1,10 @@
 {
   "name": "Hello World App for Verily Workbench",
-  "image": "node:20-bullseye",
-
-  "runArgs": [
-    "--network=app-network",
-    "--name=application-server"
-  ],
+  "dockerComposeFile": "../docker-compose.yaml",
+  "service": "app",
+  "workspaceFolder": "/workspace",
+  "shutdownAction": "none",
+  "remoteUser": "node",
 
   "forwardPorts": [3000],
 
@@ -18,8 +17,6 @@
 
   "postCreateCommand": "cd /workspace/app && npm install",
 
-  "postStartCommand": "/bin/bash /workspace/.devcontainer/post-startup.sh",
-
   "customizations": {
     "vscode": {
       "extensions": [
@@ -31,7 +28,5 @@
     }
   },
 
-  "features": {},
-
-  "remoteUser": "node"
+  "features": {}
 }
